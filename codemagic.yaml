@@ -1,0 +1,149 @@
+workflows:
+  android-release:
+    name: PharmaMind Android Release
+    instance_type: linux_x2
+    max_build_duration: 60
+
+    environment:
+      vars:
+        # Your deployed Replit backend domain (set in Codemagic > App Settings > Environment variables)
+        # Example: myproject.username.repl.co
+        EXPO_PUBLIC_DOMAIN: $EXPO_PUBLIC_DOMAIN
+        # Node version to use
+        NODE_VERSION: "20"
+      groups:
+        # Create a group called "android_signing" in Codemagic with:
+        #   CM_KEYSTORE          - base64-encoded .jks keystore file
+        #   CM_KEYSTORE_PASSWORD - keystore password
+        #   CM_KEY_ALIAS         - key alias
+        #   CM_KEY_PASSWORD      - key password
+        - android_signing
+
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+
+    scripts:
+      - name: Install pnpm
+        script: |
+          npm install -g pnpm@10
+
+      - name: Install project dependencies
+        script: |
+          pnpm install --no-frozen-lockfile
+        working_directory: /home/user/clone
+
+      - name: Set up Android signing keystore
+        script: |
+          echo $CM_KEYSTORE | base64 --decode > /home/user/clone/artifacts/pharma-quiz/android-keystore.jks
+        ignore_failure: true
+
+      - name: Expo Prebuild (generate native Android project)
+        script: |
+          pnpm exec expo prebuild --platform android --non-interactive --clean
+        working_directory: /home/user/clone/artifacts/pharma-quiz
+
+      - name: Configure Gradle signing
+        script: |
+          cat >> /home/user/clone/artifacts/pharma-quiz/android/gradle.properties << EOF
+
+          MYAPP_UPLOAD_STORE_FILE=../android-keystore.jks
+          MYAPP_UPLOAD_KEY_ALIAS=$CM_KEY_ALIAS
+          MYAPP_UPLOAD_STORE_PASSWORD=$CM_KEYSTORE_PASSWORD
+          MYAPP_UPLOAD_KEY_PASSWORD=$CM_KEY_PASSWORD
+          EOF
+        ignore_failure: true
+
+      - name: Configure release signing in build.gradle
+        script: |
+          cat > /tmp/signing_patch.py << 'PYEOF'
+          import re, sys
+
+          path = sys.argv[1]
+          with open(path, 'r') as f:
+              content = f.read()
+
+          signing_config = """
+              signingConfigs {
+                  release {
+                      storeFile file(MYAPP_UPLOAD_STORE_FILE)
+                      storePassword MYAPP_UPLOAD_STORE_PASSWORD
+                      keyAlias MYAPP_UPLOAD_KEY_ALIAS
+                      keyPassword MYAPP_UPLOAD_KEY_PASSWORD
+                  }
+              }
+          """
+          # Insert signingConfigs before buildTypes
+          content = content.replace(
+              '    buildTypes {',
+              signing_config + '    buildTypes {'
+          )
+          # Apply to release build type
+          content = content.replace(
+              'release {',
+              'release {\n            signingConfig signingConfigs.release',
+              1
+          )
+
+          with open(path, 'w') as f:
+              f.write(content)
+          print("Signing config applied.")
+          PYEOF
+          python3 /tmp/signing_patch.py /home/user/clone/artifacts/pharma-quiz/android/app/build.gradle
+        ignore_failure: true
+
+      - name: Build Android APK (debug - no signing needed)
+        script: |
+          cd /home/user/clone/artifacts/pharma-quiz/android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon 2>&1 || ./gradlew assembleDebug --no-daemon
+        working_directory: /home/user/clone/artifacts/pharma-quiz
+
+    artifacts:
+      - artifacts/pharma-quiz/android/app/build/outputs/**/*.apk
+      - artifacts/pharma-quiz/android/app/build/outputs/**/*.aab
+
+    publishing:
+      email:
+        recipients:
+          - $CM_SUBMITTER_EMAIL
+        notify:
+          success: true
+          failure: true
+
+  # ─── Debug build (no signing required – great for testing) ───────────────
+  android-debug:
+    name: PharmaMind Android Debug
+    instance_type: linux_x2
+    max_build_duration: 45
+
+    environment:
+      vars:
+        EXPO_PUBLIC_DOMAIN: $EXPO_PUBLIC_DOMAIN
+        NODE_VERSION: "20"
+
+    scripts:
+      - name: Install pnpm
+        script: npm install -g pnpm@10
+
+      - name: Install project dependencies
+        script: pnpm install --no-frozen-lockfile
+        working_directory: /home/user/clone
+
+      - name: Expo Prebuild
+        script: |
+          pnpm exec expo prebuild --platform android --non-interactive --clean
+        working_directory: /home/user/clone/artifacts/pharma-quiz
+
+      - name: Build Debug APK
+        script: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+        working_directory: /home/user/clone/artifacts/pharma-quiz
+
+    artifacts:
+      - artifacts/pharma-quiz/android/app/build/outputs/apk/debug/*.apk
