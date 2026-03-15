@@ -1,0 +1,7 @@
+{
+  "version": 2,
+  "installCommand": "npm install -g pnpm@10 && pnpm install --no-frozen-lockfile",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/api" }
+  ]
+}
