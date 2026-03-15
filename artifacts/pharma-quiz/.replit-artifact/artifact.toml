@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/"
+title = "PharmaMind - Drug Quiz App"
+version = "1.0.0"
+id = "artifacts/pharma-quiz"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+localPort = 23637
+name = "expo"
+paths = ["/"]
+
+[services.development]
+run = "pnpm --filter @workspace/pharma-quiz run dev"
+
+[services.env]
+PORT = "23637"
+BASE_PATH = "/"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/pharma-quiz", "run", "build"]
+run = ["pnpm", "--filter", "@workspace/pharma-quiz", "run", "serve"]

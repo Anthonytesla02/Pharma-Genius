@@ -8,3 +8,127 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface ActiveIngredient {
+  id: number;
+  name: string;
+  createdAt: string;
+}
+
+export interface CreateActiveIngredientBody {
+  name: string;
+}
+
+export interface Drug {
+  id: number;
+  brandName: string;
+  drugGroup?: string;
+  indications?: string;
+  contraindications?: string;
+  sideEffects?: string;
+  mechanism?: string;
+  notes?: string;
+  activeIngredients: ActiveIngredient[];
+  createdAt: string;
+}
+
+export interface CreateDrugBody {
+  brandName: string;
+  drugGroup?: string;
+  indications?: string;
+  contraindications?: string;
+  sideEffects?: string;
+  mechanism?: string;
+  notes?: string;
+  activeIngredientIds: number[];
+}
+
+export interface UpdateDrugBody {
+  brandName?: string;
+  drugGroup?: string;
+  indications?: string;
+  contraindications?: string;
+  sideEffects?: string;
+  mechanism?: string;
+  notes?: string;
+  activeIngredientIds?: number[];
+}
+
+export type StartQuizSessionBodyMode =
+  (typeof StartQuizSessionBodyMode)[keyof typeof StartQuizSessionBodyMode];
+
+export const StartQuizSessionBodyMode = {
+  brand_to_ingredient: "brand_to_ingredient",
+  ingredient_to_brand: "ingredient_to_brand",
+} as const;
+
+export interface StartQuizSessionBody {
+  mode: StartQuizSessionBodyMode;
+}
+
+export interface QuizQuestion {
+  questionId: string;
+  prompt: string;
+  mode: string;
+  drugId: number;
+  ingredientId?: number;
+}
+
+export interface QuizSession {
+  sessionId: string;
+  mode: string;
+  totalQuestions: number;
+  currentQuestion: number;
+  score: number;
+  completed: boolean;
+  question?: QuizQuestion;
+}
+
+export interface SubmitAnswerBody {
+  questionId: string;
+  answer: string;
+}
+
+export interface AnswerResult {
+  correct: boolean;
+  pointsEarned: number;
+  totalScore: number;
+  correctAnswer: string;
+  nextQuestion?: QuizQuestion;
+  completed: boolean;
+  finalScore?: number;
+  totalQuestions?: number;
+}
+
+export interface QuizScore {
+  id: number;
+  mode: string;
+  score: number;
+  totalQuestions: number;
+  percentage: number;
+  completedAt: string;
+}
+
+export type SearchDrugInfoBodyType =
+  (typeof SearchDrugInfoBodyType)[keyof typeof SearchDrugInfoBodyType];
+
+export const SearchDrugInfoBodyType = {
+  brand: "brand",
+  ingredient: "ingredient",
+} as const;
+
+export interface SearchDrugInfoBody {
+  query: string;
+  type: SearchDrugInfoBodyType;
+}
+
+export interface DrugInfo {
+  brandName?: string;
+  activeIngredients?: string[];
+  drugGroup: string;
+  indications: string;
+  contraindications: string;
+  sideEffects?: string;
+  mechanism?: string;
+  notes?: string;
+}

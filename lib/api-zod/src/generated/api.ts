@@ -14,3 +14,231 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * @summary List all drugs
+ */
+export const ListDrugsResponseItem = zod.object({
+  id: zod.number(),
+  brandName: zod.string(),
+  drugGroup: zod.string().optional(),
+  indications: zod.string().optional(),
+  contraindications: zod.string().optional(),
+  sideEffects: zod.string().optional(),
+  mechanism: zod.string().optional(),
+  notes: zod.string().optional(),
+  activeIngredients: zod.array(
+    zod.object({
+      id: zod.number(),
+      name: zod.string(),
+      createdAt: zod.string(),
+    }),
+  ),
+  createdAt: zod.string(),
+});
+export const ListDrugsResponse = zod.array(ListDrugsResponseItem);
+
+/**
+ * @summary Create a new drug
+ */
+export const CreateDrugBody = zod.object({
+  brandName: zod.string(),
+  drugGroup: zod.string().optional(),
+  indications: zod.string().optional(),
+  contraindications: zod.string().optional(),
+  sideEffects: zod.string().optional(),
+  mechanism: zod.string().optional(),
+  notes: zod.string().optional(),
+  activeIngredientIds: zod.array(zod.number()),
+});
+
+/**
+ * @summary Get drug by ID
+ */
+export const GetDrugParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetDrugResponse = zod.object({
+  id: zod.number(),
+  brandName: zod.string(),
+  drugGroup: zod.string().optional(),
+  indications: zod.string().optional(),
+  contraindications: zod.string().optional(),
+  sideEffects: zod.string().optional(),
+  mechanism: zod.string().optional(),
+  notes: zod.string().optional(),
+  activeIngredients: zod.array(
+    zod.object({
+      id: zod.number(),
+      name: zod.string(),
+      createdAt: zod.string(),
+    }),
+  ),
+  createdAt: zod.string(),
+});
+
+/**
+ * @summary Update a drug
+ */
+export const UpdateDrugParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateDrugBody = zod.object({
+  brandName: zod.string().optional(),
+  drugGroup: zod.string().optional(),
+  indications: zod.string().optional(),
+  contraindications: zod.string().optional(),
+  sideEffects: zod.string().optional(),
+  mechanism: zod.string().optional(),
+  notes: zod.string().optional(),
+  activeIngredientIds: zod.array(zod.number()).optional(),
+});
+
+export const UpdateDrugResponse = zod.object({
+  id: zod.number(),
+  brandName: zod.string(),
+  drugGroup: zod.string().optional(),
+  indications: zod.string().optional(),
+  contraindications: zod.string().optional(),
+  sideEffects: zod.string().optional(),
+  mechanism: zod.string().optional(),
+  notes: zod.string().optional(),
+  activeIngredients: zod.array(
+    zod.object({
+      id: zod.number(),
+      name: zod.string(),
+      createdAt: zod.string(),
+    }),
+  ),
+  createdAt: zod.string(),
+});
+
+/**
+ * @summary Delete a drug
+ */
+export const DeleteDrugParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
+ * @summary List all active ingredients
+ */
+export const ListActiveIngredientsResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  createdAt: zod.string(),
+});
+export const ListActiveIngredientsResponse = zod.array(
+  ListActiveIngredientsResponseItem,
+);
+
+/**
+ * @summary Create a new active ingredient
+ */
+export const CreateActiveIngredientBody = zod.object({
+  name: zod.string(),
+});
+
+/**
+ * @summary Delete an active ingredient
+ */
+export const DeleteActiveIngredientParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
+ * @summary Start a new quiz session
+ */
+export const StartQuizSessionBody = zod.object({
+  mode: zod.enum(["brand_to_ingredient", "ingredient_to_brand"]),
+});
+
+/**
+ * @summary Get quiz session
+ */
+export const GetQuizSessionParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const GetQuizSessionResponse = zod.object({
+  sessionId: zod.string(),
+  mode: zod.string(),
+  totalQuestions: zod.number(),
+  currentQuestion: zod.number(),
+  score: zod.number(),
+  completed: zod.boolean(),
+  question: zod
+    .object({
+      questionId: zod.string(),
+      prompt: zod.string(),
+      mode: zod.string(),
+      drugId: zod.number(),
+      ingredientId: zod.number().optional(),
+    })
+    .optional(),
+});
+
+/**
+ * @summary Submit answer for quiz question
+ */
+export const SubmitQuizAnswerParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const SubmitQuizAnswerBody = zod.object({
+  questionId: zod.string(),
+  answer: zod.string(),
+});
+
+export const SubmitQuizAnswerResponse = zod.object({
+  correct: zod.boolean(),
+  pointsEarned: zod.number(),
+  totalScore: zod.number(),
+  correctAnswer: zod.string(),
+  nextQuestion: zod
+    .object({
+      questionId: zod.string(),
+      prompt: zod.string(),
+      mode: zod.string(),
+      drugId: zod.number(),
+      ingredientId: zod.number().optional(),
+    })
+    .optional(),
+  completed: zod.boolean(),
+  finalScore: zod.number().optional(),
+  totalQuestions: zod.number().optional(),
+});
+
+/**
+ * @summary Get all quiz scores/history
+ */
+export const GetScoresResponseItem = zod.object({
+  id: zod.number(),
+  mode: zod.string(),
+  score: zod.number(),
+  totalQuestions: zod.number(),
+  percentage: zod.number(),
+  completedAt: zod.string(),
+});
+export const GetScoresResponse = zod.array(GetScoresResponseItem);
+
+/**
+ * @summary Search drug info using AI
+ */
+export const SearchDrugInfoBody = zod.object({
+  query: zod.string(),
+  type: zod.enum(["brand", "ingredient"]),
+});
+
+export const SearchDrugInfoResponse = zod.object({
+  brandName: zod.string().optional(),
+  activeIngredients: zod.array(zod.string()).optional(),
+  drugGroup: zod.string(),
+  indications: zod.string(),
+  contraindications: zod.string(),
+  sideEffects: zod.string().optional(),
+  mechanism: zod.string().optional(),
+  notes: zod.string().optional(),
+});

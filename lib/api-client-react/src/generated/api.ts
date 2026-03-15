@@ -5,18 +5,35 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  ActiveIngredient,
+  AnswerResult,
+  CreateActiveIngredientBody,
+  CreateDrugBody,
+  Drug,
+  DrugInfo,
+  HealthStatus,
+  QuizScore,
+  QuizSession,
+  SearchDrugInfoBody,
+  StartQuizSessionBody,
+  SubmitAnswerBody,
+  UpdateDrugBody,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -99,3 +116,1061 @@ export function useHealthCheck<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary List all drugs
+ */
+export const getListDrugsUrl = () => {
+  return `/api/drugs`;
+};
+
+export const listDrugs = async (options?: RequestInit): Promise<Drug[]> => {
+  return customFetch<Drug[]>(getListDrugsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListDrugsQueryKey = () => {
+  return [`/api/drugs`] as const;
+};
+
+export const getListDrugsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listDrugs>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof listDrugs>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListDrugsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listDrugs>>> = ({
+    signal,
+  }) => listDrugs({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listDrugs>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListDrugsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listDrugs>>
+>;
+export type ListDrugsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all drugs
+ */
+
+export function useListDrugs<
+  TData = Awaited<ReturnType<typeof listDrugs>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof listDrugs>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListDrugsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a new drug
+ */
+export const getCreateDrugUrl = () => {
+  return `/api/drugs`;
+};
+
+export const createDrug = async (
+  createDrugBody: CreateDrugBody,
+  options?: RequestInit,
+): Promise<Drug> => {
+  return customFetch<Drug>(getCreateDrugUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createDrugBody),
+  });
+};
+
+export const getCreateDrugMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createDrug>>,
+    TError,
+    { data: BodyType<CreateDrugBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createDrug>>,
+  TError,
+  { data: BodyType<CreateDrugBody> },
+  TContext
+> => {
+  const mutationKey = ["createDrug"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createDrug>>,
+    { data: BodyType<CreateDrugBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createDrug(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateDrugMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createDrug>>
+>;
+export type CreateDrugMutationBody = BodyType<CreateDrugBody>;
+export type CreateDrugMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a new drug
+ */
+export const useCreateDrug = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createDrug>>,
+    TError,
+    { data: BodyType<CreateDrugBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createDrug>>,
+  TError,
+  { data: BodyType<CreateDrugBody> },
+  TContext
+> => {
+  return useMutation(getCreateDrugMutationOptions(options));
+};
+
+/**
+ * @summary Get drug by ID
+ */
+export const getGetDrugUrl = (id: number) => {
+  return `/api/drugs/${id}`;
+};
+
+export const getDrug = async (
+  id: number,
+  options?: RequestInit,
+): Promise<Drug> => {
+  return customFetch<Drug>(getGetDrugUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetDrugQueryKey = (id: number) => {
+  return [`/api/drugs/${id}`] as const;
+};
+
+export const getGetDrugQueryOptions = <
+  TData = Awaited<ReturnType<typeof getDrug>>,
+  TError = ErrorType<void>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<Awaited<ReturnType<typeof getDrug>>, TError, TData>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetDrugQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getDrug>>> = ({
+    signal,
+  }) => getDrug(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getDrug>>, TError, TData> & {
+    queryKey: QueryKey;
+  };
+};
+
+export type GetDrugQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getDrug>>
+>;
+export type GetDrugQueryError = ErrorType<void>;
+
+/**
+ * @summary Get drug by ID
+ */
+
+export function useGetDrug<
+  TData = Awaited<ReturnType<typeof getDrug>>,
+  TError = ErrorType<void>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<Awaited<ReturnType<typeof getDrug>>, TError, TData>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetDrugQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Update a drug
+ */
+export const getUpdateDrugUrl = (id: number) => {
+  return `/api/drugs/${id}`;
+};
+
+export const updateDrug = async (
+  id: number,
+  updateDrugBody: UpdateDrugBody,
+  options?: RequestInit,
+): Promise<Drug> => {
+  return customFetch<Drug>(getUpdateDrugUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateDrugBody),
+  });
+};
+
+export const getUpdateDrugMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateDrug>>,
+    TError,
+    { id: number; data: BodyType<UpdateDrugBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateDrug>>,
+  TError,
+  { id: number; data: BodyType<UpdateDrugBody> },
+  TContext
+> => {
+  const mutationKey = ["updateDrug"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateDrug>>,
+    { id: number; data: BodyType<UpdateDrugBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateDrug(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateDrugMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateDrug>>
+>;
+export type UpdateDrugMutationBody = BodyType<UpdateDrugBody>;
+export type UpdateDrugMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update a drug
+ */
+export const useUpdateDrug = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateDrug>>,
+    TError,
+    { id: number; data: BodyType<UpdateDrugBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateDrug>>,
+  TError,
+  { id: number; data: BodyType<UpdateDrugBody> },
+  TContext
+> => {
+  return useMutation(getUpdateDrugMutationOptions(options));
+};
+
+/**
+ * @summary Delete a drug
+ */
+export const getDeleteDrugUrl = (id: number) => {
+  return `/api/drugs/${id}`;
+};
+
+export const deleteDrug = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteDrugUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteDrugMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteDrug>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteDrug>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteDrug"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteDrug>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteDrug(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteDrugMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteDrug>>
+>;
+
+export type DeleteDrugMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a drug
+ */
+export const useDeleteDrug = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteDrug>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteDrug>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteDrugMutationOptions(options));
+};
+
+/**
+ * @summary List all active ingredients
+ */
+export const getListActiveIngredientsUrl = () => {
+  return `/api/active-ingredients`;
+};
+
+export const listActiveIngredients = async (
+  options?: RequestInit,
+): Promise<ActiveIngredient[]> => {
+  return customFetch<ActiveIngredient[]>(getListActiveIngredientsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListActiveIngredientsQueryKey = () => {
+  return [`/api/active-ingredients`] as const;
+};
+
+export const getListActiveIngredientsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listActiveIngredients>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listActiveIngredients>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListActiveIngredientsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listActiveIngredients>>
+  > = ({ signal }) => listActiveIngredients({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listActiveIngredients>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListActiveIngredientsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listActiveIngredients>>
+>;
+export type ListActiveIngredientsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all active ingredients
+ */
+
+export function useListActiveIngredients<
+  TData = Awaited<ReturnType<typeof listActiveIngredients>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listActiveIngredients>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListActiveIngredientsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a new active ingredient
+ */
+export const getCreateActiveIngredientUrl = () => {
+  return `/api/active-ingredients`;
+};
+
+export const createActiveIngredient = async (
+  createActiveIngredientBody: CreateActiveIngredientBody,
+  options?: RequestInit,
+): Promise<ActiveIngredient> => {
+  return customFetch<ActiveIngredient>(getCreateActiveIngredientUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createActiveIngredientBody),
+  });
+};
+
+export const getCreateActiveIngredientMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createActiveIngredient>>,
+    TError,
+    { data: BodyType<CreateActiveIngredientBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createActiveIngredient>>,
+  TError,
+  { data: BodyType<CreateActiveIngredientBody> },
+  TContext
+> => {
+  const mutationKey = ["createActiveIngredient"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createActiveIngredient>>,
+    { data: BodyType<CreateActiveIngredientBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createActiveIngredient(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateActiveIngredientMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createActiveIngredient>>
+>;
+export type CreateActiveIngredientMutationBody =
+  BodyType<CreateActiveIngredientBody>;
+export type CreateActiveIngredientMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a new active ingredient
+ */
+export const useCreateActiveIngredient = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createActiveIngredient>>,
+    TError,
+    { data: BodyType<CreateActiveIngredientBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createActiveIngredient>>,
+  TError,
+  { data: BodyType<CreateActiveIngredientBody> },
+  TContext
+> => {
+  return useMutation(getCreateActiveIngredientMutationOptions(options));
+};
+
+/**
+ * @summary Delete an active ingredient
+ */
+export const getDeleteActiveIngredientUrl = (id: number) => {
+  return `/api/active-ingredients/${id}`;
+};
+
+export const deleteActiveIngredient = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteActiveIngredientUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteActiveIngredientMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteActiveIngredient>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteActiveIngredient>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteActiveIngredient"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteActiveIngredient>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteActiveIngredient(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteActiveIngredientMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteActiveIngredient>>
+>;
+
+export type DeleteActiveIngredientMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete an active ingredient
+ */
+export const useDeleteActiveIngredient = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteActiveIngredient>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteActiveIngredient>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteActiveIngredientMutationOptions(options));
+};
+
+/**
+ * @summary Start a new quiz session
+ */
+export const getStartQuizSessionUrl = () => {
+  return `/api/quiz/session`;
+};
+
+export const startQuizSession = async (
+  startQuizSessionBody: StartQuizSessionBody,
+  options?: RequestInit,
+): Promise<QuizSession> => {
+  return customFetch<QuizSession>(getStartQuizSessionUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(startQuizSessionBody),
+  });
+};
+
+export const getStartQuizSessionMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startQuizSession>>,
+    TError,
+    { data: BodyType<StartQuizSessionBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof startQuizSession>>,
+  TError,
+  { data: BodyType<StartQuizSessionBody> },
+  TContext
+> => {
+  const mutationKey = ["startQuizSession"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof startQuizSession>>,
+    { data: BodyType<StartQuizSessionBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return startQuizSession(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StartQuizSessionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof startQuizSession>>
+>;
+export type StartQuizSessionMutationBody = BodyType<StartQuizSessionBody>;
+export type StartQuizSessionMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Start a new quiz session
+ */
+export const useStartQuizSession = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startQuizSession>>,
+    TError,
+    { data: BodyType<StartQuizSessionBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof startQuizSession>>,
+  TError,
+  { data: BodyType<StartQuizSessionBody> },
+  TContext
+> => {
+  return useMutation(getStartQuizSessionMutationOptions(options));
+};
+
+/**
+ * @summary Get quiz session
+ */
+export const getGetQuizSessionUrl = (id: string) => {
+  return `/api/quiz/session/${id}`;
+};
+
+export const getQuizSession = async (
+  id: string,
+  options?: RequestInit,
+): Promise<QuizSession> => {
+  return customFetch<QuizSession>(getGetQuizSessionUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetQuizSessionQueryKey = (id: string) => {
+  return [`/api/quiz/session/${id}`] as const;
+};
+
+export const getGetQuizSessionQueryOptions = <
+  TData = Awaited<ReturnType<typeof getQuizSession>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getQuizSession>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetQuizSessionQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getQuizSession>>> = ({
+    signal,
+  }) => getQuizSession(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getQuizSession>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetQuizSessionQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getQuizSession>>
+>;
+export type GetQuizSessionQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get quiz session
+ */
+
+export function useGetQuizSession<
+  TData = Awaited<ReturnType<typeof getQuizSession>>,
+  TError = ErrorType<unknown>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getQuizSession>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetQuizSessionQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Submit answer for quiz question
+ */
+export const getSubmitQuizAnswerUrl = (id: string) => {
+  return `/api/quiz/session/${id}/answer`;
+};
+
+export const submitQuizAnswer = async (
+  id: string,
+  submitAnswerBody: SubmitAnswerBody,
+  options?: RequestInit,
+): Promise<AnswerResult> => {
+  return customFetch<AnswerResult>(getSubmitQuizAnswerUrl(id), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(submitAnswerBody),
+  });
+};
+
+export const getSubmitQuizAnswerMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof submitQuizAnswer>>,
+    TError,
+    { id: string; data: BodyType<SubmitAnswerBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof submitQuizAnswer>>,
+  TError,
+  { id: string; data: BodyType<SubmitAnswerBody> },
+  TContext
+> => {
+  const mutationKey = ["submitQuizAnswer"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof submitQuizAnswer>>,
+    { id: string; data: BodyType<SubmitAnswerBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return submitQuizAnswer(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SubmitQuizAnswerMutationResult = NonNullable<
+  Awaited<ReturnType<typeof submitQuizAnswer>>
+>;
+export type SubmitQuizAnswerMutationBody = BodyType<SubmitAnswerBody>;
+export type SubmitQuizAnswerMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Submit answer for quiz question
+ */
+export const useSubmitQuizAnswer = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof submitQuizAnswer>>,
+    TError,
+    { id: string; data: BodyType<SubmitAnswerBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof submitQuizAnswer>>,
+  TError,
+  { id: string; data: BodyType<SubmitAnswerBody> },
+  TContext
+> => {
+  return useMutation(getSubmitQuizAnswerMutationOptions(options));
+};
+
+/**
+ * @summary Get all quiz scores/history
+ */
+export const getGetScoresUrl = () => {
+  return `/api/quiz/scores`;
+};
+
+export const getScores = async (
+  options?: RequestInit,
+): Promise<QuizScore[]> => {
+  return customFetch<QuizScore[]>(getGetScoresUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetScoresQueryKey = () => {
+  return [`/api/quiz/scores`] as const;
+};
+
+export const getGetScoresQueryOptions = <
+  TData = Awaited<ReturnType<typeof getScores>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getScores>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetScoresQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getScores>>> = ({
+    signal,
+  }) => getScores({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getScores>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetScoresQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getScores>>
+>;
+export type GetScoresQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get all quiz scores/history
+ */
+
+export function useGetScores<
+  TData = Awaited<ReturnType<typeof getScores>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getScores>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetScoresQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Search drug info using AI
+ */
+export const getSearchDrugInfoUrl = () => {
+  return `/api/ai/drug-info`;
+};
+
+export const searchDrugInfo = async (
+  searchDrugInfoBody: SearchDrugInfoBody,
+  options?: RequestInit,
+): Promise<DrugInfo> => {
+  return customFetch<DrugInfo>(getSearchDrugInfoUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(searchDrugInfoBody),
+  });
+};
+
+export const getSearchDrugInfoMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof searchDrugInfo>>,
+    TError,
+    { data: BodyType<SearchDrugInfoBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof searchDrugInfo>>,
+  TError,
+  { data: BodyType<SearchDrugInfoBody> },
+  TContext
+> => {
+  const mutationKey = ["searchDrugInfo"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof searchDrugInfo>>,
+    { data: BodyType<SearchDrugInfoBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return searchDrugInfo(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type SearchDrugInfoMutationResult = NonNullable<
+  Awaited<ReturnType<typeof searchDrugInfo>>
+>;
+export type SearchDrugInfoMutationBody = BodyType<SearchDrugInfoBody>;
+export type SearchDrugInfoMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Search drug info using AI
+ */
+export const useSearchDrugInfo = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof searchDrugInfo>>,
+    TError,
+    { data: BodyType<SearchDrugInfoBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof searchDrugInfo>>,
+  TError,
+  { data: BodyType<SearchDrugInfoBody> },
+  TContext
+> => {
+  return useMutation(getSearchDrugInfoMutationOptions(options));
+};

@@ -1,6 +1,5 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
   description: API specification
@@ -10,6 +9,10 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: drugs
+    description: Drug management operations
+  - name: ai
+    description: AI drug info search
 paths:
   /healthz:
     get:
@@ -24,6 +27,240 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /drugs:
+    get:
+      operationId: listDrugs
+      tags: [drugs]
+      summary: List all drugs
+      responses:
+        "200":
+          description: List of drugs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Drug"
+    post:
+      operationId: createDrug
+      tags: [drugs]
+      summary: Create a new drug
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDrugBody"
+      responses:
+        "201":
+          description: Created drug
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Drug"
+
+  /drugs/{id}:
+    get:
+      operationId: getDrug
+      tags: [drugs]
+      summary: Get drug by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Drug details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Drug"
+        "404":
+          description: Not found
+    put:
+      operationId: updateDrug
+      tags: [drugs]
+      summary: Update a drug
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateDrugBody"
+      responses:
+        "200":
+          description: Updated drug
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Drug"
+    delete:
+      operationId: deleteDrug
+      tags: [drugs]
+      summary: Delete a drug
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /active-ingredients:
+    get:
+      operationId: listActiveIngredients
+      tags: [drugs]
+      summary: List all active ingredients
+      responses:
+        "200":
+          description: List of active ingredients
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActiveIngredient"
+    post:
+      operationId: createActiveIngredient
+      tags: [drugs]
+      summary: Create a new active ingredient
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateActiveIngredientBody"
+      responses:
+        "201":
+          description: Created active ingredient
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActiveIngredient"
+
+  /active-ingredients/{id}:
+    delete:
+      operationId: deleteActiveIngredient
+      tags: [drugs]
+      summary: Delete an active ingredient
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /quiz/session:
+    post:
+      operationId: startQuizSession
+      tags: [drugs]
+      summary: Start a new quiz session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StartQuizSessionBody"
+      responses:
+        "201":
+          description: Quiz session started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuizSession"
+
+  /quiz/session/{id}:
+    get:
+      operationId: getQuizSession
+      tags: [drugs]
+      summary: Get quiz session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Quiz session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuizSession"
+
+  /quiz/session/{id}/answer:
+    post:
+      operationId: submitQuizAnswer
+      tags: [drugs]
+      summary: Submit answer for quiz question
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitAnswerBody"
+      responses:
+        "200":
+          description: Answer result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnswerResult"
+
+  /quiz/scores:
+    get:
+      operationId: getScores
+      tags: [drugs]
+      summary: Get all quiz scores/history
+      responses:
+        "200":
+          description: Scores list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/QuizScore"
+
+  /ai/drug-info:
+    post:
+      operationId: searchDrugInfo
+      tags: [ai]
+      summary: Search drug info using AI
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SearchDrugInfoBody"
+      responses:
+        "200":
+          description: Drug information from AI
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DrugInfo"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +271,253 @@ components:
       required:
         - status
 
+    ActiveIngredient:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - createdAt
+
+    CreateActiveIngredientBody:
+      type: object
+      properties:
+        name:
+          type: string
+      required:
+        - name
+
+    Drug:
+      type: object
+      properties:
+        id:
+          type: integer
+        brandName:
+          type: string
+        drugGroup:
+          type: string
+        indications:
+          type: string
+        contraindications:
+          type: string
+        sideEffects:
+          type: string
+        mechanism:
+          type: string
+        notes:
+          type: string
+        activeIngredients:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActiveIngredient"
+        createdAt:
+          type: string
+      required:
+        - id
+        - brandName
+        - activeIngredients
+        - createdAt
+
+    CreateDrugBody:
+      type: object
+      properties:
+        brandName:
+          type: string
+        drugGroup:
+          type: string
+        indications:
+          type: string
+        contraindications:
+          type: string
+        sideEffects:
+          type: string
+        mechanism:
+          type: string
+        notes:
+          type: string
+        activeIngredientIds:
+          type: array
+          items:
+            type: integer
+      required:
+        - brandName
+        - activeIngredientIds
+
+    UpdateDrugBody:
+      type: object
+      properties:
+        brandName:
+          type: string
+        drugGroup:
+          type: string
+        indications:
+          type: string
+        contraindications:
+          type: string
+        sideEffects:
+          type: string
+        mechanism:
+          type: string
+        notes:
+          type: string
+        activeIngredientIds:
+          type: array
+          items:
+            type: integer
+
+    StartQuizSessionBody:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum: [brand_to_ingredient, ingredient_to_brand]
+      required:
+        - mode
+
+    QuizQuestion:
+      type: object
+      properties:
+        questionId:
+          type: string
+        prompt:
+          type: string
+        mode:
+          type: string
+        drugId:
+          type: integer
+        ingredientId:
+          type: integer
+      required:
+        - questionId
+        - prompt
+        - mode
+        - drugId
+
+    QuizSession:
+      type: object
+      properties:
+        sessionId:
+          type: string
+        mode:
+          type: string
+        totalQuestions:
+          type: integer
+        currentQuestion:
+          type: integer
+        score:
+          type: integer
+        completed:
+          type: boolean
+        question:
+          $ref: "#/components/schemas/QuizQuestion"
+      required:
+        - sessionId
+        - mode
+        - totalQuestions
+        - currentQuestion
+        - score
+        - completed
+
+    SubmitAnswerBody:
+      type: object
+      properties:
+        questionId:
+          type: string
+        answer:
+          type: string
+      required:
+        - questionId
+        - answer
+
+    AnswerResult:
+      type: object
+      properties:
+        correct:
+          type: boolean
+        pointsEarned:
+          type: integer
+        totalScore:
+          type: integer
+        correctAnswer:
+          type: string
+        nextQuestion:
+          $ref: "#/components/schemas/QuizQuestion"
+        completed:
+          type: boolean
+        finalScore:
+          type: integer
+        totalQuestions:
+          type: integer
+      required:
+        - correct
+        - pointsEarned
+        - totalScore
+        - correctAnswer
+        - completed
+
+    QuizScore:
+      type: object
+      properties:
+        id:
+          type: integer
+        mode:
+          type: string
+        score:
+          type: integer
+        totalQuestions:
+          type: integer
+        percentage:
+          type: integer
+        completedAt:
+          type: string
+      required:
+        - id
+        - mode
+        - score
+        - totalQuestions
+        - percentage
+        - completedAt
+
+    SearchDrugInfoBody:
+      type: object
+      properties:
+        query:
+          type: string
+        type:
+          type: string
+          enum: [brand, ingredient]
+      required:
+        - query
+        - type
+
+    DrugInfo:
+      type: object
+      properties:
+        brandName:
+          type: string
+        activeIngredients:
+          type: array
+          items:
+            type: string
+        drugGroup:
+          type: string
+        indications:
+          type: string
+        contraindications:
+          type: string
+        sideEffects:
+          type: string
+        mechanism:
+          type: string
+        notes:
+          type: string
+      required:
+        - drugGroup
+        - indications
+        - contraindications
